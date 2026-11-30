@@ -14,10 +14,12 @@ import {
 
 /**
  * Core Phaser game configuration. Registers all scenes and configures resolution scaling.
+ * Exported for tests that lock in the scale-mode contract (see AGENTS.md "Scaling").
  */
-const config: Phaser.Types.Core.GameConfig & { resolution: number } = {
+export const config: Phaser.Types.Core.GameConfig & { resolution: number } = {
   type: Phaser.AUTO,
   scale: {
+    // FIT: fixed 1400×800 internal resolution (CSS scales to window); see AGENTS.md "Scaling".
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.Center.CENTER_BOTH,
     width: GAME_WIDTH_SCALE,

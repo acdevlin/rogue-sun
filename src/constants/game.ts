@@ -1,6 +1,6 @@
-/** Reference width used for responsive scaling calculations. */
+/** Fixed game width (and reference for getSceneScale) — internal resolution under Scale.FIT. */
 export const GAME_WIDTH_SCALE = 1400;
-/** Reference height used for responsive scaling calculations. */
+/** Fixed game height (and reference for getSceneScale) — internal resolution under Scale.FIT. */
 export const GAME_HEIGHT_SCALE = 800;
 
 /** Background color for the Phaser game canvas. */
