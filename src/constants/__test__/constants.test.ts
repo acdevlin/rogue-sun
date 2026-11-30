@@ -88,6 +88,7 @@ describe("constants barrel exports", () => {
     expect(CONSTS.SPD_TWIN).toBe(25);
     expect(CONSTS.PRIMARY_LANES).toEqual(["BACKLINE", "MIDLINE", "FRONTLINE"]);
     expect(CONSTS.READY_THRESHOLD).toBe(100);
+    expect(CONSTS.MAX_FLANK_ACTORS).toBe(2);
   });
 
   it("exports all game.ts constants", () => {

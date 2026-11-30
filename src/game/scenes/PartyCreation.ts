@@ -350,7 +350,7 @@ export class PartyCreation extends Scene {
       "• At least 2 of the Primary lanes (Frontline, Midline, and Backline) must have 1 or more characters." +
       "  Empty lanes are allowed.\n" +
       "• Placing a unit on the Flank is optional." +
-      " A maximum of 1 character may be on the Flank, as long as at least 1 other lane has a character. Additionally, no other lane may have more than 2 characters."
+      ` A maximum of ${CONSTS.MAX_FLANK_ACTORS} characters may be on the Flank, as long as at least 1 other lane has a character. Additionally, no other lane may have more than 2 characters.`
     );
   }
 
@@ -841,9 +841,9 @@ export class PartyCreation extends Scene {
     }
 
     // Rule 3: Flank special rules
-    if (flankCount > 1)
+    if (flankCount > CONSTS.MAX_FLANK_ACTORS)
       errs.push(
-        `Maximum of 1 character in the Flank lane (has ${flankCount}).`,
+        `Maximum of ${CONSTS.MAX_FLANK_ACTORS} characters in the Flank lane (has ${flankCount}).`,
       );
     if (flankCount > 0 && nonEmptyPrimaryLanes < 1)
       errs.push(

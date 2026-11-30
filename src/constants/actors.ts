@@ -49,3 +49,6 @@ export type ActorController =
 
 /** Progress threshold at which an actor becomes ready to act. */
 export const READY_THRESHOLD = 100;
+
+/** Maximum number of actors allowed in the FLANK position (players and enemies). */
+export const MAX_FLANK_ACTORS = 2;

@@ -1136,7 +1136,42 @@ describe("PartyCreation Scene", () => {
       );
     });
 
-    it("rejects more than 1 flank character", () => {
+    it("rejects more than 2 flank characters", () => {
+      const scn = makeScene([
+        { name: "A", position: "FLANK" },
+        { name: "B", position: "FLANK" },
+        { name: "C", position: "FLANK" },
+        { name: "D", position: "FRONTLINE" },
+        { name: "E", position: "BACKLINE" },
+      ]);
+      const errs = (scn as any).validateTeamRules();
+      expect(errs).toContain(
+        "Maximum of 2 characters in the Flank lane (has 3).",
+      );
+    });
+
+    // Flank contract: 0 ≤ flankCount ≤ MAX_FLANK_ACTORS (2) is valid.
+    it("allows 0 flank characters", () => {
+      const scn = makeScene([
+        { name: "A", position: "FRONTLINE" },
+        { name: "B", position: "FRONTLINE" },
+        { name: "C", position: "BACKLINE" },
+      ]);
+      const errs = (scn as any).validateTeamRules();
+      expect(errs).toEqual([]);
+    });
+
+    it("allows exactly 1 flank character", () => {
+      const scn = makeScene([
+        { name: "A", position: "FLANK" },
+        { name: "B", position: "FRONTLINE" },
+        { name: "C", position: "BACKLINE" },
+      ]);
+      const errs = (scn as any).validateTeamRules();
+      expect(errs).toEqual([]);
+    });
+
+    it("allows exactly 2 flank characters", () => {
       const scn = makeScene([
         { name: "A", position: "FLANK" },
         { name: "B", position: "FLANK" },
@@ -1144,9 +1179,7 @@ describe("PartyCreation Scene", () => {
         { name: "D", position: "BACKLINE" },
       ]);
       const errs = (scn as any).validateTeamRules();
-      expect(errs).toContain(
-        "Maximum of 1 character in the Flank lane (has 2).",
-      );
+      expect(errs).toEqual([]);
     });
 
     it("rejects flank without a non-empty lane", () => {
