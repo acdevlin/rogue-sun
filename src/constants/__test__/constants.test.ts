@@ -58,6 +58,7 @@ describe("constants barrel exports", () => {
     expect(CONSTS.SAVE_TEAM_POPUP_TITLE).toBe("Save Team");
     expect(CONSTS.SAVE_TEAM_BTN_LABEL).toBe("Save");
     expect(CONSTS.SAVE_TEAM_INPUT_PLACEHOLDER).toBe("Team name...");
+    expect(CONSTS.PROMPT_SAVE_TEAM).toBe("Enter a name for your team:");
     expect(CONSTS.PARTYCREATION_BG).toBe(0x8866cc);
     expect(CONSTS.TITLE_FONT_SIZE).toBe(64);
     expect(CONSTS.TITLE_TEXT_COLOR).toBe("#ffffff");

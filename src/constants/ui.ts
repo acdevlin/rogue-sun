@@ -247,8 +247,10 @@ export const SAVED_TEAMS_MUTED_COLOR = "#999999";
 export const SAVE_POPUP_W = 280;
 /** Height of the save-team popup. */
 export const SAVE_POPUP_H = 200;
+/** Y-offset from popup top to the prompt text above the input. */
+export const SAVE_POPUP_PROMPT_Y = 38;
 /** Y-offset from popup top to the text input element. */
-export const SAVE_POPUP_INPUT_Y = 60;
+export const SAVE_POPUP_INPUT_Y = 72;
 /** Y-offset from popup top to the Save button. */
 export const SAVE_POPUP_BTN_Y = 120;
 /** Y-offset from popup top to the validation error text. */

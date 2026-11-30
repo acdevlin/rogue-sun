@@ -1063,8 +1063,8 @@ describe("PartyCreation Scene", () => {
       (partyCreation as any).showSavePopup();
 
       const popup = partyCreation.popup as any[];
-      const saveBg = popup[4];
-      const saveLabel = popup[5];
+      const saveBg = popup[5];
+      const saveLabel = popup[6];
 
       const over = saveBg.on.mock.calls.find(
         (call: string[]) => call[0] === "pointerover",

@@ -987,6 +987,19 @@ export class PartyCreation extends Scene {
       CONSTS.SAVE_TEAM_POPUP_TITLE,
     );
 
+    // Instructional prompt between the title and the name input
+    const prompt = this.add
+      .text(midX, top + CONSTS.SAVE_POPUP_PROMPT_Y, CONSTS.PROMPT_SAVE_TEAM, {
+        fontFamily: CONSTS.UI_FONT_FAMILY,
+        fontSize: `${CONSTS.HELP_FONT_SIZE}px`,
+        color: CONSTS.HELP_COLOR,
+        align: "center",
+        resolution: TEXT_RESOLUTION,
+      })
+      .setOrigin(0.5, 0)
+      .setDepth(CONSTS.POPUP_DEPTH + 1);
+    objects.push(prompt);
+
     const inputEl = this.add
       .dom(midX, top + CONSTS.SAVE_POPUP_INPUT_Y, "input", {
         type: "text",
