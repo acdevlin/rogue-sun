@@ -12,11 +12,12 @@ export class PlayerTeamService {
    * @returns An array of PlayerTeam objects, or an empty array if none exist.
    */
   async readAll(): Promise<PlayerTeam[]> {
-    const data = localStorage.getItem(this.STORAGE_KEY);
-    if (!data) return [];
     try {
+      const data = localStorage.getItem(this.STORAGE_KEY);
+      if (!data) return [];
       return JSON.parse(data) as PlayerTeam[];
     } catch {
+      // getItem can throw (private mode / SecurityError); parse can throw on corrupt JSON.
       return [];
     }
   }
@@ -45,14 +46,25 @@ export class PlayerTeamService {
   }
 
   /**
-   * Reads a single team by its ID.
+   * Updates the named team's members if it exists, otherwise creates it.
    *
-   * @param teamId - The unique identifier of the team.
-   * @returns The matching PlayerTeam, or null if not found.
+   * @param name - Team name to match (e.g. "Default" or "Current Party").
+   * @param members - The member list to persist.
+   * @param existingTeams - Optional pre-fetched team list to avoid a second readAll.
+   * @returns Resolves once the team has been written (or write failed silently).
    */
-  async read(teamId: string): Promise<PlayerTeam | null> {
-    const teams = await this.readAll();
-    return teams.find((team) => team.id === teamId) || null;
+  async upsert(
+    name: string,
+    members: PlayerTeam["members"],
+    existingTeams?: PlayerTeam[],
+  ): Promise<void> {
+    const teams = existingTeams ?? (await this.readAll());
+    const existing = teams.find((team) => team.name === name);
+    if (existing) {
+      await this.update(existing.id, { members });
+    } else {
+      await this.create({ name, members }, teams);
+    }
   }
 
   /**
@@ -73,21 +85,6 @@ export class PlayerTeamService {
       lastModified: Date.now(),
     };
     await this.writeAll(teams);
-    return true;
-  }
-
-  /**
-   * Deletes a team by its ID.
-   *
-   * @param teamId - The unique identifier of the team to delete.
-   * @returns True if the team was found and removed, false otherwise.
-   */
-  async delete(teamId: string): Promise<boolean> {
-    const teams = await this.readAll();
-    const filtered = teams.filter((team) => team.id !== teamId);
-    if (filtered.length === teams.length) return false;
-
-    await this.writeAll(filtered);
     return true;
   }
 

@@ -66,16 +66,6 @@ export class ActionActor {
   }
 
   /**
-   * Multiplies the actor's speed by the given factor.
-   * Used for buffs, debuffs, and status effects.
-   *
-   * @param factor The multiplier to apply to speed.
-   */
-  modifySpeed(factor: number) {
-    this.speed *= factor;
-  }
-
-  /**
    * Adds progress toward readiness, capped at readyThreshold.
    *
    * @param amount The amount of progress to add.

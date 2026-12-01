@@ -151,7 +151,7 @@ export function createBattleActionBar(opts: {
   const icons: IconDef[] = [
     { key: "icon_attack", label: "ATTACK", offset: -2 },
     { key: "icon_tactics", label: "TACTICS", offset: -1 },
-    { key: "icon_cast", label: "MAGIC", offset: 0 },
+    { key: "icon_cast", label: "CAST", offset: 0 },
     { key: "icon_wait", label: "WAIT", offset: 1 },
     {
       key: "icon_retreat",

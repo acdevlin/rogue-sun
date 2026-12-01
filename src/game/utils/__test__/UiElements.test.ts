@@ -10,6 +10,13 @@ import {
   createPopupClose,
 } from "../UiElements";
 import * as CONSTS from "../../../constants";
+import {
+  BTN_CX,
+  BTN_CY,
+  BTN_TEST_SCALE,
+  TEXT_W,
+  TEXT_H,
+} from "../../../constants/test";
 import { mockObj } from "../../../__mocks__/phaser";
 
 type MockScene = {
@@ -30,14 +37,14 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Click",
       onClick: vi.fn(),
     });
     expect(scene.add.text).toHaveBeenCalledWith(
-      CONSTS.BTN_CX,
-      CONSTS.BTN_CY,
+      BTN_CX,
+      BTN_CY,
       "Click",
       expect.objectContaining({ fontFamily: CONSTS.UI_FONT_FAMILY }),
     );
@@ -47,8 +54,8 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
     });
@@ -64,18 +71,18 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
-      scale: CONSTS.BTN_TEST_SCALE,
+      scale: BTN_TEST_SCALE,
     });
     expect(scene.add.text).toHaveBeenCalledWith(
       expect.any(Number),
       expect.any(Number),
       expect.any(String),
       expect.objectContaining({
-        fontSize: Math.round(CONSTS.MENU_FONT_SIZE * CONSTS.BTN_TEST_SCALE),
+        fontSize: Math.round(CONSTS.MENU_FONT_SIZE * BTN_TEST_SCALE),
       }),
     );
   });
@@ -84,14 +91,14 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
     });
     expect(scene.add.rectangle).toHaveBeenCalledWith(
-      CONSTS.BTN_CX,
-      CONSTS.BTN_CY,
+      BTN_CX,
+      BTN_CY,
       expect.any(Number),
       expect.any(Number),
       CONSTS.BTN_FILL,
@@ -103,8 +110,8 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick,
     });
@@ -123,8 +130,8 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
     });
@@ -137,8 +144,8 @@ describe("createBtn", () => {
     const scene = makeScene();
     const result = createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
     });
@@ -150,8 +157,8 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
     });
@@ -169,8 +176,8 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
     });
@@ -188,8 +195,8 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
     });
@@ -201,8 +208,8 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
     });
@@ -214,8 +221,8 @@ describe("createBtn", () => {
     const scene = makeScene();
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
     });
@@ -226,21 +233,21 @@ describe("createBtn", () => {
   it("applies BTN_PAD to bg width and height", () => {
     const scene = makeScene();
     const btnObj = mockObj();
-    btnObj.width = CONSTS.TEXT_W;
-    btnObj.height = CONSTS.TEXT_H;
+    btnObj.width = TEXT_W;
+    btnObj.height = TEXT_H;
     scene.add.text.mockReturnValue(btnObj);
     createBtn({
       scene: scene as unknown as Scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       label: "Go",
       onClick: vi.fn(),
     });
     expect(scene.add.rectangle).toHaveBeenCalledWith(
-      CONSTS.BTN_CX,
-      CONSTS.BTN_CY,
-      CONSTS.TEXT_W + CONSTS.BTN_PAD,
-      CONSTS.TEXT_H + CONSTS.BTN_PAD,
+      BTN_CX,
+      BTN_CY,
+      TEXT_W + CONSTS.BTN_PAD,
+      TEXT_H + CONSTS.BTN_PAD,
       CONSTS.BTN_FILL,
     );
   });

@@ -1,9 +1,8 @@
 import { describe, it, expect } from "vitest";
 import type { Scene } from "phaser";
 import { getSceneScale } from "../SceneScaling";
+import { GAME_WIDTH_SCALE, GAME_HEIGHT_SCALE } from "../../../constants";
 import {
-  GAME_WIDTH_SCALE,
-  GAME_HEIGHT_SCALE,
   SCENE_800_600_W,
   SCENE_800_600_H,
   SCENE_800_600_CX,
@@ -15,7 +14,7 @@ import {
   SCENE_LANDSCAPE_W,
   SCENE_LARGE_W,
   SCENE_LARGE_H,
-} from "../../../constants";
+} from "../../../constants/test";
 
 function makeScene(cfg: {
   centerX: number;

@@ -58,6 +58,14 @@ describe("PlayerTeamService", () => {
       const result = await service.readAll();
       expect(result).toEqual([]);
     });
+
+    it("returns empty array when getItem throws", async () => {
+      mockLocalStorage.getItem.mockImplementationOnce(() => {
+        throw new Error("SecurityError");
+      });
+      const result = await service.readAll();
+      expect(result).toEqual([]);
+    });
   });
 
   describe("create", () => {
@@ -107,17 +115,60 @@ describe("PlayerTeamService", () => {
     });
   });
 
-  describe("read", () => {
-    it("returns team when ID matches", async () => {
-      mockStorage["rogue_sun_player_teams"] = JSON.stringify(teams);
-      const result = await service.read(sampleTeam.id);
-      expect(result).toEqual(sampleTeam);
+  describe("upsert", () => {
+    it("creates the team when the name does not exist", async () => {
+      await service.upsert("New Squad", sampleTeam.members);
+
+      const stored = JSON.parse(
+        mockLocalStorage.setItem.mock.calls[0][1] as string,
+      );
+      expect(stored).toHaveLength(1);
+      expect(stored[0].name).toBe("New Squad");
+      expect(stored[0].members).toEqual(sampleTeam.members);
     });
 
-    it("returns null when ID does not match", async () => {
+    it("updates members when the name already exists", async () => {
       mockStorage["rogue_sun_player_teams"] = JSON.stringify(teams);
-      const result = await service.read("non-existent-id");
-      expect(result).toBeNull();
+
+      await service.upsert("Test Team", [
+        { actorClassId: "Mage", position: "BACKLINE" },
+      ]);
+
+      const stored = JSON.parse(
+        mockLocalStorage.setItem.mock.calls[0][1] as string,
+      );
+      expect(stored).toHaveLength(1);
+      expect(stored[0].id).toBe(sampleTeam.id);
+      expect(stored[0].members).toEqual([
+        { actorClassId: "Mage", position: "BACKLINE" },
+      ]);
+    });
+
+    it("does not create a duplicate when the name already exists", async () => {
+      mockStorage["rogue_sun_player_teams"] = JSON.stringify(teams);
+
+      await service.upsert("Test Team", sampleTeam.members);
+
+      const stored = JSON.parse(
+        mockLocalStorage.setItem.mock.calls[0][1] as string,
+      );
+      expect(
+        stored.filter((team: PlayerTeam) => team.name === "Test Team"),
+      ).toHaveLength(1);
+    });
+
+    it("uses provided existingTeams without re-reading storage", async () => {
+      const spy = vi.spyOn(service, "readAll");
+
+      await service.upsert("Default", sampleTeam.members, teams);
+
+      expect(spy).not.toHaveBeenCalled();
+      const stored = JSON.parse(
+        mockLocalStorage.setItem.mock.calls[0][1] as string,
+      );
+      expect(
+        stored.find((team: PlayerTeam) => team.name === "Default"),
+      ).toBeTruthy();
     });
   });
 
@@ -140,24 +191,6 @@ describe("PlayerTeamService", () => {
       const result = await service.update("non-existent-id", {
         name: "Updated",
       });
-      expect(result).toBe(false);
-      expect(mockLocalStorage.setItem).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("delete", () => {
-    it("deletes team when ID exists", async () => {
-      mockStorage["rogue_sun_player_teams"] = JSON.stringify(teams);
-      const result = await service.delete(sampleTeam.id);
-
-      expect(result).toBe(true);
-      const storedData = JSON.parse(mockLocalStorage.setItem.mock.calls[0][1]);
-      expect(storedData).toHaveLength(0);
-    });
-
-    it("returns false when ID does not exist", async () => {
-      mockStorage["rogue_sun_player_teams"] = JSON.stringify(teams);
-      const result = await service.delete("non-existent-id");
       expect(result).toBe(false);
       expect(mockLocalStorage.setItem).not.toHaveBeenCalled();
     });

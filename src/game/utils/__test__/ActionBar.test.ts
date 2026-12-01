@@ -8,6 +8,7 @@ import {
   bindPressEffect,
 } from "../ActionBar";
 import * as CONSTS from "../../../constants";
+import { BTN_CX, BTN_CY } from "../../../constants/test";
 
 describe("createBattleActionBar", () => {
   it("creates all action-bar icons at correct centered positions", () => {
@@ -18,8 +19,8 @@ describe("createBattleActionBar", () => {
 
     createBattleActionBar({
       scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       showTooltip,
       hideTooltip,
       onRetreat,
@@ -28,27 +29,11 @@ describe("createBattleActionBar", () => {
     const dx = CONSTS.ACTION_ICON_DX;
     const call = (iconScene: any, idx: number) =>
       iconScene.add.image.mock.calls[idx];
-    expect(call(scene, 0)).toEqual([
-      CONSTS.BTN_CX - dx * 2,
-      CONSTS.BTN_CY,
-      "icon_attack",
-    ]);
-    expect(call(scene, 1)).toEqual([
-      CONSTS.BTN_CX - dx,
-      CONSTS.BTN_CY,
-      "icon_tactics",
-    ]);
-    expect(call(scene, 2)).toEqual([CONSTS.BTN_CX, CONSTS.BTN_CY, "icon_cast"]);
-    expect(call(scene, 3)).toEqual([
-      CONSTS.BTN_CX + dx,
-      CONSTS.BTN_CY,
-      "icon_wait",
-    ]);
-    expect(call(scene, 4)).toEqual([
-      CONSTS.BTN_CX + dx * 2,
-      CONSTS.BTN_CY,
-      "icon_retreat",
-    ]);
+    expect(call(scene, 0)).toEqual([BTN_CX - dx * 2, BTN_CY, "icon_attack"]);
+    expect(call(scene, 1)).toEqual([BTN_CX - dx, BTN_CY, "icon_tactics"]);
+    expect(call(scene, 2)).toEqual([BTN_CX, BTN_CY, "icon_cast"]);
+    expect(call(scene, 3)).toEqual([BTN_CX + dx, BTN_CY, "icon_wait"]);
+    expect(call(scene, 4)).toEqual([BTN_CX + dx * 2, BTN_CY, "icon_retreat"]);
   });
 
   it("wires tooltips for all icons with correct labels and anchor math", () => {
@@ -59,8 +44,8 @@ describe("createBattleActionBar", () => {
 
     createBattleActionBar({
       scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       showTooltip,
       hideTooltip,
       onRetreat,
@@ -70,7 +55,7 @@ describe("createBattleActionBar", () => {
     const icons = [
       { label: "ATTACK", idx: 0 },
       { label: "TACTICS", idx: 1 },
-      { label: "MAGIC", idx: 2 },
+      { label: "CAST", idx: 2 },
       { label: "WAIT", idx: 3 },
       { label: "RETREAT", idx: 4 },
     ];
@@ -85,7 +70,7 @@ describe("createBattleActionBar", () => {
       expect(showTooltip).toHaveBeenCalledWith(
         label,
         icon.x,
-        CONSTS.BTN_CY - icon.displayHeight / 2,
+        BTN_CY - icon.displayHeight / 2,
       );
 
       const out = icon.on.mock.calls.find(
@@ -105,8 +90,8 @@ describe("createBattleActionBar", () => {
 
     const { iconRetreat } = createBattleActionBar({
       scene,
-      cx: CONSTS.BTN_CX,
-      y: CONSTS.BTN_CY,
+      cx: BTN_CX,
+      y: BTN_CY,
       showTooltip,
       hideTooltip,
       onRetreat,
@@ -148,7 +133,7 @@ describe("activateTooltip", () => {
     const showTooltip = vi.fn();
     const hideTooltip = vi.fn();
 
-    activateTooltip(scene, icon, "MAGIC", showTooltip, hideTooltip);
+    activateTooltip(scene, icon, "CAST", showTooltip, hideTooltip);
 
     const over = icon.on.mock.calls.find(
       (call: unknown[]) => call[0] === "pointerover",
@@ -156,7 +141,7 @@ describe("activateTooltip", () => {
     expect(over).toBeTruthy();
     over![1]();
     expect(showTooltip).toHaveBeenCalledWith(
-      "MAGIC",
+      "CAST",
       100,
       200 - icon.displayHeight / 2,
     );
@@ -177,7 +162,7 @@ describe("activateTooltip", () => {
     const showTooltip = vi.fn();
     const hideTooltip = vi.fn();
 
-    activateTooltip(scene, icon, "MAGIC", showTooltip, hideTooltip);
+    activateTooltip(scene, icon, "CAST", showTooltip, hideTooltip);
 
     const over = icon.on.mock.calls.find(
       (call: unknown[]) => call[0] === "pointerover",
@@ -208,7 +193,7 @@ describe("activateTooltip", () => {
     const showTooltip = vi.fn();
     const hideTooltip = vi.fn();
 
-    activateTooltip(scene, icon, "MAGIC", showTooltip, hideTooltip);
+    activateTooltip(scene, icon, "CAST", showTooltip, hideTooltip);
 
     const over = icon.on.mock.calls.find(
       (call: unknown[]) => call[0] === "pointerover",

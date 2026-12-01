@@ -168,47 +168,6 @@ describe("PartyCreation Scene", () => {
         })),
       );
     });
-
-    it("updates existing 'Current Party' instead of creating a duplicate", async () => {
-      const existing = {
-        id: "existing-id",
-        name: CONSTS.TEAM_NAME_CURRENT,
-        members: [{ actorClassId: "Fighter", position: "FRONTLINE" }],
-        createdAt: 100,
-        lastModified: 100,
-      };
-      (localStorage.getItem as ReturnType<typeof vi.fn>).mockReturnValue(
-        JSON.stringify([existing]),
-      );
-
-      const partyCreation = new PartyCreation();
-      const rect = await startBtn(partyCreation);
-      partyCreation.workingMembers = [...players];
-      const pointerdown = rect.on.mock.calls.find(
-        (call: string[]) => call[0] === "pointerdown",
-      );
-      await pointerdown![1]();
-
-      const calls = (localStorage.setItem as ReturnType<typeof vi.fn>).mock
-        .calls;
-      const last = calls[calls.length - 1];
-      const saved = JSON.parse(last[1]);
-      const current = saved.find(
-        (team: PlayerTeam) => team.id === "existing-id",
-      );
-      expect(current).toBeTruthy();
-      expect(
-        saved.filter(
-          (team: PlayerTeam) => team.name === CONSTS.TEAM_NAME_CURRENT,
-        ),
-      ).toHaveLength(1);
-      expect(current.members).toEqual(
-        players.map((player) => ({
-          actorClassId: player.name,
-          position: player.position,
-        })),
-      );
-    });
   });
 
   describe("load team popup", () => {
@@ -896,6 +855,47 @@ describe("PartyCreation Scene", () => {
 
       expect(partyCreation.workingMembers).toHaveLength(0);
       expect(partyCreation.drag).not.toBeNull();
+    });
+  });
+
+  describe("create re-entry", () => {
+    it("resets state and stays usable when create runs twice", async () => {
+      const partyCreation = new PartyCreation();
+      await partyCreation.create();
+      partyCreation.workingMembers = [];
+      (partyCreation as any).rebuildLanesAndPool();
+      const firstPoolCount = partyCreation.poolCards.length;
+
+      await partyCreation.create();
+
+      expect(partyCreation.popup).toBeNull();
+      expect(partyCreation.drag).toBeNull();
+      expect(partyCreation.popupOverlay).toBeNull();
+      expect(partyCreation.saveErrText).toBeNull();
+      expect(partyCreation.isReady).toBe(true);
+      expect(partyCreation.poolCards).toHaveLength(firstPoolCount);
+      expect(partyCreation.poolCards).toHaveLength(players.length);
+      expect(partyCreation.workingMembers).toEqual(players);
+      // Drag handlers must not double-register after re-entry.
+      partyCreation.input.emit("dragstart", { x: 100, y: 100 }, {});
+      expect(partyCreation.drag).toBeNull();
+    });
+  });
+
+  describe("storage failure fallback", () => {
+    it("falls back to full roster and still becomes ready when getItem throws", async () => {
+      const partyCreation = new PartyCreation();
+      (localStorage.getItem as ReturnType<typeof vi.fn>).mockImplementation(
+        () => {
+          throw new Error("SecurityError");
+        },
+      );
+
+      await partyCreation.create();
+
+      expect(partyCreation.isReady).toBe(true);
+      expect(partyCreation.workingMembers).toEqual(players);
+      expect(partyCreation.poolCards).toHaveLength(players.length);
     });
   });
 

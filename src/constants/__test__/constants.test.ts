@@ -117,15 +117,10 @@ describe("constants barrel exports", () => {
     }
   });
 
-  it("exports all test.ts constants", () => {
-    expect(CONSTS.SCENE_800_600_W).toBe(800);
-    expect(CONSTS.SCENE_800_600_H).toBe(600);
-    expect(CONSTS.SCENE_800_600_CX).toBe(400);
-    expect(CONSTS.SCENE_800_600_CY).toBe(300);
-    expect(CONSTS.BTN_CX).toBe(400);
-    expect(CONSTS.BTN_CY).toBe(500);
-    expect(CONSTS.BTN_TEST_SCALE).toBe(2);
-    expect(CONSTS.TEXT_W).toBe(100);
-    expect(CONSTS.TEXT_H).toBe(30);
+  it("does not re-export test-only constants", () => {
+    const barrel = CONSTS as Record<string, unknown>;
+    expect(barrel.SCENE_800_600_W).toBeUndefined();
+    expect(barrel.BTN_CX).toBeUndefined();
+    expect(barrel.TEXT_W).toBeUndefined();
   });
 });

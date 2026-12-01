@@ -16,6 +16,7 @@ import { PlayerTeamService } from "../services/PlayerTeamService";
 import type { TeamMember } from "../data/TeamMember";
 import type { PlayerTeam } from "../data/PlayerTeam";
 import type { PlayerActorData } from "../data/PlayerActorData";
+import { Tooltip } from "../utils/Tooltip";
 
 /**
  * Tracks a pool card and its associated sub-objects for dragging as a group.
@@ -52,8 +53,7 @@ export class PartyCreation extends Scene {
   popupOverlay: GameObjects.Rectangle | null = null;
   // Error text object in the save-team popup, or null if popup is closed.
   saveErrText: GameObjects.Text | null = null;
-  // Tooltip elements (background + text) shown when hovering a pool card, or null.
-  tooltip: GameObjects.GameObject[] | null = null;
+  tooltip = new Tooltip();
   teamService = new PlayerTeamService();
 
   /**
@@ -141,6 +141,18 @@ export class PartyCreation extends Scene {
    * handlers stay gated until team data has finished loading (isReady).
    */
   async create() {
+    // Phaser reuses the scene instance across starts — clear stale state
+    // without destroying objects (the DisplayList already did on shutdown).
+    this.popup = null;
+    this.workingMembers = [];
+    this.isReady = false;
+    this.laneObjects = [];
+    this.poolCards = [];
+    this.drag = null;
+    this.popupOverlay = null;
+    this.saveErrText = null;
+    this.tooltip.hide();
+
     this.camera = this.cameras.main;
     const { centerX, scale } = getSceneScale(this);
 
@@ -203,7 +215,10 @@ export class PartyCreation extends Scene {
       scale: scale * CONSTS.COMPACT_BTN_SCALE,
     });
 
-    // Register drag-and-drop handlers
+    // Register drag-and-drop handlers (unbind first in case create re-runs)
+    this.input.off("dragstart", this.onDragStart, this);
+    this.input.off("drag", this.onDrag, this);
+    this.input.off("dragend", this.onDragEnd, this);
     this.input.on("dragstart", this.onDragStart, this);
     this.input.on("drag", this.onDrag, this);
     this.input.on("dragend", this.onDragEnd, this);
@@ -218,16 +233,10 @@ export class PartyCreation extends Scene {
       onClick: async () => {
         if (!this.isReady) return;
         if (!this.validateAndAlert()) return;
-        const teams = await this.teamService.readAll();
-        const cur = teams.find((i) => i.name === CONSTS.TEAM_NAME_CURRENT);
-        if (cur) {
-          await this.teamService.update(cur.id, { members: this.teamMembers });
-        } else {
-          await this.teamService.create({
-            name: CONSTS.TEAM_NAME_CURRENT,
-            members: this.teamMembers,
-          });
-        }
+        await this.teamService.upsert(
+          CONSTS.TEAM_NAME_CURRENT,
+          this.teamMembers,
+        );
         this.scene.start("Battle", { players: this.workingMembers });
       },
       scale,
@@ -236,12 +245,18 @@ export class PartyCreation extends Scene {
     // Create pool cards synchronously (no async dependency),
     // then load team data and render lanes without flicker.
     this.createPoolCards();
-    await this.ensureDefaultTeam();
-    await this.loadInitialTeam();
-    // Team data is loaded — interactive handlers may run from here on.
-    this.isReady = true;
+    try {
+      await this.ensureDefaultTeam();
+      await this.loadInitialTeam();
+    } catch {
+      // Storage failed — fall back to the full roster so the scene stays usable.
+      this.workingMembers = [...players];
+      this.rebuildLanesAndPool();
+    } finally {
+      // Interactive handlers may run from here on, even if storage failed.
+      this.isReady = true;
+    }
   }
-
   /**
    * Destroys all lane cards, headers, and guide lines for a fresh render.
    */
@@ -283,16 +298,7 @@ export class PartyCreation extends Scene {
       actorClassId: player.name,
       position: player.position,
     }));
-    const teams = await this.teamService.readAll();
-    const cur = teams.find((team) => team.name === CONSTS.TEAM_NAME_DEFAULT);
-    if (cur) {
-      await this.teamService.update(cur.id, { members });
-    } else {
-      await this.teamService.create({
-        name: CONSTS.TEAM_NAME_DEFAULT,
-        members,
-      });
-    }
+    await this.teamService.upsert(CONSTS.TEAM_NAME_DEFAULT, members);
   }
 
   /**
@@ -442,39 +448,14 @@ export class PartyCreation extends Scene {
    * @param cardTopY - The top y-position of the hovered card.
    */
   private showTooltip(desc: string, cardCx: number, cardTopY: number): void {
-    this.hideTooltip();
-    const pad = 8;
-    const maxW = 240;
-    const tooltipText = this.add
-      .text(cardCx, cardTopY - pad, desc, {
-        fontFamily: CONSTS.UI_FONT_FAMILY,
-        fontSize: "12px",
-        color: CONSTS.HELP_COLOR,
-        wordWrap: { width: maxW - pad * 2 },
-        resolution: TEXT_RESOLUTION,
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(5);
-    const bgRect = this.add
-      .rectangle(
-        cardCx,
-        cardTopY - pad - tooltipText.height / 2,
-        tooltipText.width + pad * 2,
-        tooltipText.height + pad * 2,
-        0x1a1a1a,
-      )
-      .setStrokeStyle(1, 0x555555)
-      .setDepth(4);
-    this.tooltip = [bgRect, tooltipText];
+    this.tooltip.show(this, desc, cardCx, cardTopY);
   }
 
   /**
    * Hides the active tooltip, if any.
    */
   private hideTooltip(): void {
-    if (!this.tooltip) return;
-    for (const obj of this.tooltip) obj.destroy();
-    this.tooltip = null;
+    this.tooltip.hide();
   }
 
   /**

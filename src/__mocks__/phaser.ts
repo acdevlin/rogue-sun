@@ -56,6 +56,7 @@ class Scene {
     once: ReturnType<typeof vi.fn>;
     setDraggable: ReturnType<typeof vi.fn>;
     on: ReturnType<typeof vi.fn>;
+    off: ReturnType<typeof vi.fn>;
     emit: ReturnType<typeof vi.fn>;
   };
   listeners: Record<string, (...args: unknown[]) => void>;
@@ -75,6 +76,9 @@ class Scene {
           this.listeners[event] = ctx ? handler.bind(ctx) : handler;
         },
       ),
+      off: vi.fn((event: string) => {
+        delete this.listeners[event];
+      }),
       emit: vi.fn((event: string, ...args: unknown[]) => {
         this.listeners[event]?.(...args);
       }),

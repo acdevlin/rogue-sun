@@ -84,33 +84,6 @@ describe("ActionActor", () => {
     });
   });
 
-  describe("modifySpeed", () => {
-    it("multiplies speed by factor", () => {
-      const actor = makeActor();
-      actor.modifySpeed(0.5);
-      expect(actor.speed).toBe(15);
-    });
-
-    it("increases speed when factor > 1", () => {
-      const actor = makeActor();
-      actor.modifySpeed(2);
-      expect(actor.speed).toBe(60);
-    });
-
-    it("can set speed to zero", () => {
-      const actor = makeActor();
-      actor.modifySpeed(0);
-      expect(actor.speed).toBe(0);
-    });
-
-    it("chains multiple modifications", () => {
-      const actor = makeActor();
-      actor.modifySpeed(0.5);
-      actor.modifySpeed(2);
-      expect(actor.speed).toBe(30);
-    });
-  });
-
   describe("addProgress", () => {
     it("increases progress by given amount", () => {
       const actor = makeActor();

@@ -10,6 +10,7 @@ import { players as defaultPlayers } from "../data/playerActorClasses";
 import { enemies as defaultEnemies } from "../data/enemyActorClasses";
 import { createLaneBlock, createActorCard } from "../utils/UiElements";
 import { createBattleActionBar } from "../utils/ActionBar";
+import { Tooltip } from "../utils/Tooltip";
 
 interface ActorUI {
   actor: ActionActor;
@@ -33,8 +34,7 @@ export class Battle extends Scene {
   currentlyActingHeader!: GameObjects.Text;
   currentlyActingBg!: GameObjects.Rectangle;
   actingActor: ActionActor | null = null;
-  // Tooltip elements (background + text) shown when hovering UI sprites, or null.
-  tooltip: GameObjects.GameObject[] | null = null;
+  tooltip = new Tooltip();
 
   players = defaultPlayers;
   enemies = defaultEnemies;
@@ -505,38 +505,13 @@ export class Battle extends Scene {
    * @param topY - The top y-position of the anchor object (tooltip appears above).
    */
   private showTooltip(text: string, centerX: number, topY: number): void {
-    this.hideTooltip();
-    const pad = 8;
-    const maxW = 240;
-    const body = this.add
-      .text(centerX, topY - pad, text, {
-        fontFamily: CONSTS.UI_FONT_FAMILY,
-        fontSize: "12px",
-        color: CONSTS.HELP_COLOR,
-        wordWrap: { width: maxW - pad * 2 },
-        resolution: TEXT_RESOLUTION,
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(5);
-    const tooltipBg = this.add
-      .rectangle(
-        centerX,
-        topY - pad - body.height / 2,
-        body.width + pad * 2,
-        body.height + pad * 2,
-        0x1a1a1a,
-      )
-      .setStrokeStyle(1, 0x555555)
-      .setDepth(4);
-    this.tooltip = [tooltipBg, body];
+    this.tooltip.show(this, text, centerX, topY);
   }
 
   /**
    * Hides the active tooltip, if any.
    */
   private hideTooltip(): void {
-    if (!this.tooltip) return;
-    for (const obj of this.tooltip) obj.destroy();
-    this.tooltip = null;
+    this.tooltip.hide();
   }
 }
