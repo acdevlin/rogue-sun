@@ -92,8 +92,8 @@ class Game {
 class GameObject {
   x = 0;
   y = 0;
-  setAlpha(v?: number) {
-    void v;
+  setAlpha(value?: number) {
+    void value;
     return this;
   }
 }

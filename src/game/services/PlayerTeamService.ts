@@ -100,6 +100,8 @@ export class PlayerTeamService {
     try {
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(teams));
     } catch {
+      // Intentional diagnostic for a silent localStorage failure (quota, private mode).
+      // eslint-disable-next-line no-console
       console.warn("Failed to save teams to localStorage");
     }
   }

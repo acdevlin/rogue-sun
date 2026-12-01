@@ -45,11 +45,15 @@ describe("PartyCreation Scene", () => {
 
   /** Finds the Start Game rectangle among all created rectangles. */
   function startBtn(party: PartyCreation): any {
-    const sp = vi.spyOn(party.add, "rectangle");
+    const rectSpy = vi.spyOn(party.add, "rectangle");
     party.create();
-    for (let i = sp.mock.results.length - 1; i >= 0; i--) {
-      const rect = sp.mock.results[i].value;
-      if (rect.on?.mock?.calls?.some?.((c: string[]) => c[0] === "pointerdown"))
+    for (let i = rectSpy.mock.results.length - 1; i >= 0; i--) {
+      const rect = rectSpy.mock.results[i].value;
+      if (
+        rect.on?.mock?.calls?.some?.(
+          (call: string[]) => call[0] === "pointerdown",
+        )
+      )
         return rect;
     }
   }

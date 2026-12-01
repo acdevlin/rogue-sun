@@ -245,11 +245,11 @@ describe("bindPressEffect", () => {
       ease: "Power1",
     });
 
-    const up = icon.on.mock.calls.find(
+    const pointerUp = icon.on.mock.calls.find(
       (call: unknown[]) => call[0] === "pointerup",
     );
-    expect(up).toBeTruthy();
-    up![1]();
+    expect(pointerUp).toBeTruthy();
+    pointerUp![1]();
     expect(onPress).toHaveBeenCalledOnce();
     expect(tweensAdd).toHaveBeenCalledWith({
       targets: icon,
@@ -290,10 +290,10 @@ describe("bindPressEffect", () => {
     );
     expect(() => down![1]()).not.toThrow();
 
-    const up = icon.on.mock.calls.find(
+    const pointerUp = icon.on.mock.calls.find(
       (call: unknown[]) => call[0] === "pointerup",
     );
-    up![1]();
+    pointerUp![1]();
     expect(onPress).toHaveBeenCalledOnce();
   });
 });

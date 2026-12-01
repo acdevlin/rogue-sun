@@ -139,12 +139,13 @@ export class Battle extends Scene {
 
     // Align centered actionbar icons near the bottom of the screen
     const y = this.cameras.main.height - CONSTS.BTN_BOTTOM_OFFSET;
-    const cx = width / 2;
+    const centerX = width / 2;
     createBattleActionBar({
       scene: this,
-      cx,
+      cx: centerX,
       y,
-      showTooltip: (text, cx2, topY) => this.showTooltip(text, cx2, topY),
+      showTooltip: (text, tooltipCx, topY) =>
+        this.showTooltip(text, tooltipCx, topY),
       hideTooltip: () => this.hideTooltip(),
       onRetreat: () => this.retreatActingActor(),
     });
@@ -500,15 +501,15 @@ export class Battle extends Scene {
    *
    * @param text - The tooltip text to display.
    *
-   * @param cx - Center x-position of the tooltip.
+   * @param centerX - Center x-position of the tooltip.
    * @param topY - The top y-position of the anchor object (tooltip appears above).
    */
-  private showTooltip(text: string, cx: number, topY: number): void {
+  private showTooltip(text: string, centerX: number, topY: number): void {
     this.hideTooltip();
     const pad = 8;
     const maxW = 240;
     const body = this.add
-      .text(cx, topY - pad, text, {
+      .text(centerX, topY - pad, text, {
         fontFamily: CONSTS.UI_FONT_FAMILY,
         fontSize: "12px",
         color: CONSTS.HELP_COLOR,
@@ -517,9 +518,9 @@ export class Battle extends Scene {
       })
       .setOrigin(0.5, 1)
       .setDepth(5);
-    const bg = this.add
+    const tooltipBg = this.add
       .rectangle(
-        cx,
+        centerX,
         topY - pad - body.height / 2,
         body.width + pad * 2,
         body.height + pad * 2,
@@ -527,7 +528,7 @@ export class Battle extends Scene {
       )
       .setStrokeStyle(1, 0x555555)
       .setDepth(4);
-    this.tooltip = [bg, body];
+    this.tooltip = [tooltipBg, body];
   }
 
   /**
