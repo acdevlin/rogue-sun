@@ -8,7 +8,7 @@ import { players } from "../../data/playerActorClasses";
 describe("PartyCreation Scene", () => {
   let scene: PartyCreation;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.stubGlobal("localStorage", {
       getItem: vi.fn(),
       setItem: vi.fn(),
@@ -18,7 +18,8 @@ describe("PartyCreation Scene", () => {
       key: vi.fn(),
     });
     scene = new PartyCreation();
-    scene.create();
+    // Await create so async team load finishes and isReady becomes true.
+    await scene.create();
   });
 
   it("creates without throwing", () => {
@@ -43,24 +44,41 @@ describe("PartyCreation Scene", () => {
     );
   });
 
-  /** Finds the Start Game rectangle among all created rectangles. */
-  function startBtn(party: PartyCreation): any {
+  /**
+   * Creates the scene and returns the Start Battle rectangle.
+   * Awaits create so isReady is true before handlers are invoked.
+   */
+  async function startBtn(party: PartyCreation): Promise<any> {
     const rectSpy = vi.spyOn(party.add, "rectangle");
-    party.create();
-    for (let i = rectSpy.mock.results.length - 1; i >= 0; i--) {
+    const textSpy = vi.spyOn(party.add, "text");
+    await party.create();
+
+    // Match the Start Battle label's position — lane cards also register
+    // pointerdown after load, so "last pointerdown rect" is no longer unique.
+    const startLabelCall = textSpy.mock.calls.find(
+      (call: unknown[]) => call[2] === "Start Battle",
+    );
+    expect(startLabelCall).toBeTruthy();
+    const [labelX, labelY] = startLabelCall as [number, number, string];
+
+    for (let i = 0; i < rectSpy.mock.results.length; i++) {
+      const rectCall = rectSpy.mock.calls[i];
       const rect = rectSpy.mock.results[i].value;
       if (
+        rectCall[0] === labelX &&
+        rectCall[1] === labelY &&
         rect.on?.mock?.calls?.some?.(
           (call: string[]) => call[0] === "pointerdown",
         )
-      )
+      ) {
         return rect;
+      }
     }
   }
 
-  it("creates a clickable rectangle behind the button", () => {
+  it("creates a clickable rectangle behind the button", async () => {
     const partyCreation = new PartyCreation();
-    const rect = startBtn(partyCreation);
+    const rect = await startBtn(partyCreation);
     expect(rect).toBeTruthy();
     expect(rect!.setStrokeStyle).toHaveBeenCalledWith(
       CONSTS.BTN_STROKE_W,
@@ -71,8 +89,8 @@ describe("PartyCreation Scene", () => {
 
   it("transitions to Battle on Start Game button click", async () => {
     const partyCreation = new PartyCreation();
+    const rect = await startBtn(partyCreation);
     partyCreation.workingMembers = [...players];
-    const rect = startBtn(partyCreation);
     const pointerdown = rect.on.mock.calls.find(
       (call: string[]) => call[0] === "pointerdown",
     );
@@ -86,8 +104,8 @@ describe("PartyCreation Scene", () => {
   describe("Start Game saves team", () => {
     it("creates a new 'Current Party' team in localStorage", async () => {
       const partyCreation = new PartyCreation();
+      const rect = await startBtn(partyCreation);
       partyCreation.workingMembers = [...players];
-      const rect = startBtn(partyCreation);
       const pointerdown = rect.on.mock.calls.find(
         (call: string[]) => call[0] === "pointerdown",
       );
@@ -123,8 +141,8 @@ describe("PartyCreation Scene", () => {
       );
 
       const partyCreation = new PartyCreation();
+      const rect = await startBtn(partyCreation);
       partyCreation.workingMembers = [...players];
-      const rect = startBtn(partyCreation);
       const pointerdown = rect.on.mock.calls.find(
         (call: string[]) => call[0] === "pointerdown",
       );
@@ -164,8 +182,8 @@ describe("PartyCreation Scene", () => {
       );
 
       const partyCreation = new PartyCreation();
+      const rect = await startBtn(partyCreation);
       partyCreation.workingMembers = [...players];
-      const rect = startBtn(partyCreation);
       const pointerdown = rect.on.mock.calls.find(
         (call: string[]) => call[0] === "pointerdown",
       );
@@ -393,7 +411,7 @@ describe("PartyCreation Scene", () => {
       expect(partyCreation.popup).toBeNull();
     });
 
-    it("does nothing when clicked team has no resolvable members", async () => {
+    it("falls back to full roster when clicked team has no resolvable members", async () => {
       (localStorage.getItem as ReturnType<typeof vi.fn>).mockReturnValue(
         JSON.stringify([
           {
@@ -408,7 +426,7 @@ describe("PartyCreation Scene", () => {
 
       const partyCreation = new PartyCreation();
       const textSpy = vi.spyOn(partyCreation.add, "text");
-      partyCreation.create();
+      await partyCreation.create();
       (partyCreation as any).showLoadPopup();
 
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -422,6 +440,32 @@ describe("PartyCreation Scene", () => {
         (call: string[]) => call[0] === "pointerdown",
       );
       pointerdown![1]();
+
+      expect(partyCreation.workingMembers).toEqual(players);
+    });
+
+    it("falls back to full roster when selected team has empty members", async () => {
+      (localStorage.getItem as ReturnType<typeof vi.fn>).mockReturnValue(
+        JSON.stringify([
+          {
+            id: "empty",
+            name: "Empty Team",
+            members: [],
+            createdAt: 1,
+            lastModified: 1,
+          },
+        ]),
+      );
+
+      const partyCreation = new PartyCreation();
+      await partyCreation.create();
+      (partyCreation as any).selectTeam({
+        id: "empty",
+        name: "Empty Team",
+        members: [],
+        createdAt: 1,
+        lastModified: 1,
+      });
 
       expect(partyCreation.workingMembers).toEqual(players);
     });
@@ -681,16 +725,177 @@ describe("PartyCreation Scene", () => {
       }
     });
 
-    it("calls setDraggable for each unplaced pool card", () => {
+    it("calls setDraggable for each unplaced pool card", async () => {
       const partyCreation = new PartyCreation();
       const setDrag = (partyCreation.input.setDraggable = vi.fn());
-      partyCreation.create();
+      await partyCreation.create();
       (partyCreation as any).workingMembers = [];
       (partyCreation as any).rebuildLanesAndPool();
 
       for (const poolCard of partyCreation.poolCards) {
         expect(setDrag).toHaveBeenCalledWith(poolCard.card);
       }
+    });
+  });
+
+  describe("isReady gate", () => {
+    it("is false before async team load completes", () => {
+      const partyCreation = new PartyCreation();
+      // Intentionally do not await create — isReady stays false until load finishes.
+      expect(partyCreation.isReady).toBe(false);
+    });
+
+    it("is true after create resolves", async () => {
+      const partyCreation = new PartyCreation();
+      await partyCreation.create();
+      expect(partyCreation.isReady).toBe(true);
+    });
+
+    it("ignores Start Battle click while not ready", async () => {
+      const partyCreation = new PartyCreation();
+      const rectSpy = vi.spyOn(partyCreation.add, "rectangle");
+      const textSpy = vi.spyOn(partyCreation.add, "text");
+      // Start create but do not await — buttons exist, isReady is false.
+      void partyCreation.create();
+
+      const startLabelCall = textSpy.mock.calls.find(
+        (call: unknown[]) => call[2] === "Start Battle",
+      );
+      const [labelX, labelY] = startLabelCall as [number, number, string];
+      let startRect: any;
+      for (let i = 0; i < rectSpy.mock.results.length; i++) {
+        const rectCall = rectSpy.mock.calls[i];
+        const rect = rectSpy.mock.results[i].value;
+        if (
+          rectCall[0] === labelX &&
+          rectCall[1] === labelY &&
+          rect.on?.mock?.calls?.some?.(
+            (call: string[]) => call[0] === "pointerdown",
+          )
+        ) {
+          startRect = rect;
+          break;
+        }
+      }
+      expect(startRect).toBeTruthy();
+      partyCreation.workingMembers = [...players];
+      const pointerdown = startRect.on.mock.calls.find(
+        (call: string[]) => call[0] === "pointerdown",
+      );
+      await pointerdown![1]();
+      expect(partyCreation.scene.start).not.toHaveBeenCalled();
+      expect(partyCreation.popup).toBeNull();
+    });
+
+    it("ignores Save Team click while not ready", async () => {
+      const partyCreation = new PartyCreation();
+      const rectSpy = vi.spyOn(partyCreation.add, "rectangle");
+      const textSpy = vi.spyOn(partyCreation.add, "text");
+      void partyCreation.create();
+
+      const saveLabelCall = textSpy.mock.calls.find(
+        (call: unknown[]) => call[2] === "Save Team",
+      );
+      expect(saveLabelCall).toBeTruthy();
+      const [labelX, labelY] = saveLabelCall as [number, number, string];
+      let saveRect: any;
+      for (let i = 0; i < rectSpy.mock.results.length; i++) {
+        const rectCall = rectSpy.mock.calls[i];
+        const rect = rectSpy.mock.results[i].value;
+        if (
+          rectCall[0] === labelX &&
+          rectCall[1] === labelY &&
+          rect.on?.mock?.calls?.some?.(
+            (call: string[]) => call[0] === "pointerdown",
+          )
+        ) {
+          saveRect = rect;
+          break;
+        }
+      }
+      expect(saveRect).toBeTruthy();
+      partyCreation.workingMembers = [...players];
+      const pointerdown = saveRect.on.mock.calls.find(
+        (call: string[]) => call[0] === "pointerdown",
+      );
+      pointerdown![1]();
+      expect(partyCreation.popup).toBeNull();
+      expect(partyCreation.saveErrText).toBeNull();
+    });
+
+    it("ignores Load Team click while not ready", async () => {
+      const partyCreation = new PartyCreation();
+      const rectSpy = vi.spyOn(partyCreation.add, "rectangle");
+      const textSpy = vi.spyOn(partyCreation.add, "text");
+      void partyCreation.create();
+
+      const loadLabelCall = textSpy.mock.calls.find(
+        (call: unknown[]) => call[2] === "Load Team",
+      );
+      expect(loadLabelCall).toBeTruthy();
+      const [labelX, labelY] = loadLabelCall as [number, number, string];
+      let loadRect: any;
+      for (let i = 0; i < rectSpy.mock.results.length; i++) {
+        const rectCall = rectSpy.mock.calls[i];
+        const rect = rectSpy.mock.results[i].value;
+        if (
+          rectCall[0] === labelX &&
+          rectCall[1] === labelY &&
+          rect.on?.mock?.calls?.some?.(
+            (call: string[]) => call[0] === "pointerdown",
+          )
+        ) {
+          loadRect = rect;
+          break;
+        }
+      }
+      expect(loadRect).toBeTruthy();
+      const pointerdown = loadRect.on.mock.calls.find(
+        (call: string[]) => call[0] === "pointerdown",
+      );
+      pointerdown![1]();
+      expect(partyCreation.popup).toBeNull();
+    });
+
+    it("ignores dragstart while not ready", async () => {
+      const partyCreation = new PartyCreation();
+      await partyCreation.create();
+      partyCreation.isReady = false;
+      (partyCreation as any).workingMembers = [players[0]];
+      (partyCreation as any).rebuildLanesAndPool();
+
+      const mageCard = partyCreation.poolCards.find(
+        (poolCard) => poolCard.actor.name === "Mage",
+      )!.card;
+      partyCreation.input.emit("dragstart", { x: 100, y: 100 }, mageCard);
+
+      expect(partyCreation.drag).toBeNull();
+    });
+
+    it("ignores dragend while not ready", async () => {
+      const partyCreation = new PartyCreation();
+      await partyCreation.create();
+      partyCreation.isReady = false;
+      (partyCreation as any).workingMembers = [];
+      (partyCreation as any).rebuildLanesAndPool();
+
+      const fighterCard = partyCreation.poolCards.find(
+        (poolCard) => poolCard.actor.name === "Fighter",
+      )!.card;
+      // Simulate a drag that was started before ready flipped false.
+      partyCreation.drag = {
+        actor: partyCreation.poolCards.find(
+          (poolCard) => poolCard.actor.name === "Fighter",
+        )!.actor,
+        origX: fighterCard.x,
+        origY: fighterCard.y,
+        startX: 100,
+        startY: 100,
+      };
+      partyCreation.input.emit("dragend", { x: 50, y: 50 });
+
+      expect(partyCreation.workingMembers).toHaveLength(0);
+      expect(partyCreation.drag).not.toBeNull();
     });
   });
 
@@ -760,9 +965,9 @@ describe("PartyCreation Scene", () => {
       expect(scene.drag).toBeNull();
     });
 
-    it("updates positions of all pool card sub-objects during drag", () => {
+    it("updates positions of all pool card sub-objects during drag", async () => {
       const partyCreation = new PartyCreation();
-      partyCreation.create();
+      await partyCreation.create();
       (partyCreation as any).workingMembers = [];
       (partyCreation as any).rebuildLanesAndPool();
 
@@ -779,9 +984,9 @@ describe("PartyCreation Scene", () => {
       }
     });
 
-    it("does nothing when drag event fires for non-pool object", () => {
+    it("does nothing when drag event fires for non-pool object", async () => {
       const partyCreation = new PartyCreation();
-      partyCreation.create();
+      await partyCreation.create();
       expect(() =>
         (partyCreation as any).onDrag(null, {} as any, 100, 100),
       ).not.toThrow();
@@ -789,9 +994,9 @@ describe("PartyCreation Scene", () => {
   });
 
   describe("drop position detection", () => {
-    it("detects flank zone below the lane grid", () => {
+    it("detects flank zone below the lane grid", async () => {
       const partyCreation = new PartyCreation();
-      partyCreation.create();
+      await partyCreation.create();
       (partyCreation as any).workingMembers = [
         { name: "Fighter", position: CONSTS.ActorPosition.FRONTLINE },
       ];
@@ -812,9 +1017,9 @@ describe("PartyCreation Scene", () => {
       expect(result).toBe(CONSTS.ActorPosition.FLANK);
     });
 
-    it("snaps to nearest lane when dropped between lanes", () => {
+    it("snaps to nearest lane when dropped between lanes", async () => {
       const partyCreation = new PartyCreation();
-      partyCreation.create();
+      await partyCreation.create();
 
       const geo = (partyCreation as any).laneGeometry;
       const pointerX = geo.laneLeft + CONSTS.PROGRESS_BAR_W + 5;
@@ -826,10 +1031,10 @@ describe("PartyCreation Scene", () => {
   });
 
   describe("lane picker popup", () => {
-    it("shows popup when pool card is clicked (no drag movement)", () => {
+    it("shows popup when pool card is clicked (no drag movement)", async () => {
       const partyCreation = new PartyCreation();
       const textSpy = vi.spyOn(partyCreation.add, "text");
-      partyCreation.create();
+      await partyCreation.create();
       (partyCreation as any).workingMembers = [];
       (partyCreation as any).rebuildLanesAndPool();
 
@@ -848,9 +1053,9 @@ describe("PartyCreation Scene", () => {
       expect(titleArgs).toBeTruthy();
     });
 
-    it("selecting a lane from picker places the actor", () => {
+    it("selecting a lane from picker places the actor", async () => {
       const partyCreation = new PartyCreation();
-      partyCreation.create();
+      await partyCreation.create();
       (partyCreation as any).workingMembers = [];
       (partyCreation as any).rebuildLanesAndPool();
 
@@ -874,9 +1079,9 @@ describe("PartyCreation Scene", () => {
       expect(partyCreation.popup).toBeNull();
     });
 
-    it("close X destroys the picker", () => {
+    it("close X destroys the picker", async () => {
       const partyCreation = new PartyCreation();
-      partyCreation.create();
+      await partyCreation.create();
       (partyCreation as any).workingMembers = [];
       (partyCreation as any).rebuildLanesAndPool();
 
@@ -893,16 +1098,18 @@ describe("PartyCreation Scene", () => {
       expect(partyCreation.popup).toBeNull();
     });
 
-    it("lane options have hover effect handlers", () => {
+    it("lane options have hover effect handlers", async () => {
       const partyCreation = new PartyCreation();
       const textSpy = vi.spyOn(partyCreation.add, "text");
-      partyCreation.create();
+      await partyCreation.create();
       (partyCreation as any).showLanePicker({ name: "Fighter", position: "" });
 
-      const frontlineCall = textSpy.mock.calls.find(
+      // Lane headers also render "FRONTLINE" — take the last match (picker option).
+      const frontlineCalls = textSpy.mock.calls.filter(
         (call: unknown[]) => call[2] === CONSTS.ActorPosition.FRONTLINE,
       );
-      expect(frontlineCall).toBeTruthy();
+      expect(frontlineCalls.length).toBeGreaterThan(0);
+      const frontlineCall = frontlineCalls[frontlineCalls.length - 1];
       const opt =
         textSpy.mock.results[textSpy.mock.calls.indexOf(frontlineCall!)].value;
 
@@ -1087,9 +1294,9 @@ describe("PartyCreation Scene", () => {
   });
 
   describe("team validation rules", () => {
-    function makeScene(members: { name: string; position: string }[]) {
+    async function makeScene(members: { name: string; position: string }[]) {
       const scn = new PartyCreation();
-      scn.create();
+      await scn.create();
       (scn as any).workingMembers = members;
       return scn;
     }
@@ -1099,8 +1306,8 @@ describe("PartyCreation Scene", () => {
       expect(errs).toEqual([]);
     });
 
-    it("passes with exactly 3 characters in one lane", () => {
-      const scn = makeScene([
+    it("passes with exactly 3 characters in one lane", async () => {
+      const scn = await makeScene([
         { name: "A", position: "FRONTLINE" },
         { name: "B", position: "FRONTLINE" },
         { name: "C", position: "FRONTLINE" },
@@ -1110,8 +1317,8 @@ describe("PartyCreation Scene", () => {
       expect(errs).toEqual([]);
     });
 
-    it("rejects a lane with 4 characters", () => {
-      const scn = makeScene([
+    it("rejects a lane with 4 characters", async () => {
+      const scn = await makeScene([
         { name: "A", position: "FRONTLINE" },
         { name: "B", position: "FRONTLINE" },
         { name: "C", position: "FRONTLINE" },
@@ -1124,24 +1331,24 @@ describe("PartyCreation Scene", () => {
       );
     });
 
-    it("rejects fewer than 2 non-empty lanes (0 lanes)", () => {
-      const scn = makeScene([]);
+    it("rejects fewer than 2 non-empty lanes (0 lanes)", async () => {
+      const scn = await makeScene([]);
       const errs = (scn as any).validateTeamRules();
       expect(errs).toContain(
         "At least 2 primary lanes must have characters assigned.",
       );
     });
 
-    it("rejects fewer than 2 non-empty lanes (1 lane)", () => {
-      const scn = makeScene([{ name: "A", position: "FRONTLINE" }]);
+    it("rejects fewer than 2 non-empty lanes (1 lane)", async () => {
+      const scn = await makeScene([{ name: "A", position: "FRONTLINE" }]);
       const errs = (scn as any).validateTeamRules();
       expect(errs).toContain(
         "At least 2 primary lanes must have characters assigned.",
       );
     });
 
-    it("rejects more than 2 flank characters", () => {
-      const scn = makeScene([
+    it("rejects more than 2 flank characters", async () => {
+      const scn = await makeScene([
         { name: "A", position: "FLANK" },
         { name: "B", position: "FLANK" },
         { name: "C", position: "FLANK" },
@@ -1155,8 +1362,8 @@ describe("PartyCreation Scene", () => {
     });
 
     // Flank contract: 0 ≤ flankCount ≤ MAX_FLANK_ACTORS (2) is valid.
-    it("allows 0 flank characters", () => {
-      const scn = makeScene([
+    it("allows 0 flank characters", async () => {
+      const scn = await makeScene([
         { name: "A", position: "FRONTLINE" },
         { name: "B", position: "FRONTLINE" },
         { name: "C", position: "BACKLINE" },
@@ -1165,8 +1372,8 @@ describe("PartyCreation Scene", () => {
       expect(errs).toEqual([]);
     });
 
-    it("allows exactly 1 flank character", () => {
-      const scn = makeScene([
+    it("allows exactly 1 flank character", async () => {
+      const scn = await makeScene([
         { name: "A", position: "FLANK" },
         { name: "B", position: "FRONTLINE" },
         { name: "C", position: "BACKLINE" },
@@ -1175,8 +1382,8 @@ describe("PartyCreation Scene", () => {
       expect(errs).toEqual([]);
     });
 
-    it("allows exactly 2 flank characters", () => {
-      const scn = makeScene([
+    it("allows exactly 2 flank characters", async () => {
+      const scn = await makeScene([
         { name: "A", position: "FLANK" },
         { name: "B", position: "FLANK" },
         { name: "C", position: "FRONTLINE" },
@@ -1186,16 +1393,16 @@ describe("PartyCreation Scene", () => {
       expect(errs).toEqual([]);
     });
 
-    it("rejects flank without a non-empty lane", () => {
-      const scn = makeScene([{ name: "A", position: "FLANK" }]);
+    it("rejects flank without a non-empty lane", async () => {
+      const scn = await makeScene([{ name: "A", position: "FLANK" }]);
       const errs = (scn as any).validateTeamRules();
       expect(errs).toContain(
         "When there is a character in the Flank lane, at least 1 other primary lane must have at least 1 character.",
       );
     });
 
-    it("rejects flank when a lane has 3+ characters", () => {
-      const scn = makeScene([
+    it("rejects flank when a lane has 3+ characters", async () => {
+      const scn = await makeScene([
         { name: "A", position: "FLANK" },
         { name: "B", position: "FRONTLINE" },
         { name: "C", position: "FRONTLINE" },
@@ -1212,8 +1419,8 @@ describe("PartyCreation Scene", () => {
   describe("Start Game enforces validation", () => {
     it("shows alert popup and does not transition when team is invalid", async () => {
       const partyCreation = new PartyCreation();
-      (partyCreation as any).workingMembers = [];
-      const rect = startBtn(partyCreation);
+      const rect = await startBtn(partyCreation);
+      partyCreation.workingMembers = [];
       const pointerdown = rect.on.mock.calls.find(
         (call: string[]) => call[0] === "pointerdown",
       );

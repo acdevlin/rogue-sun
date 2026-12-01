@@ -43,6 +43,8 @@ export class PartyCreation extends Scene {
   // Objects composing the active popup, or null if closed.
   popup: GameObjects.GameObject[] | null = null;
   workingMembers: PlayerActorData[] = [];
+  // True once async team data has loaded; gates interactive handlers until then.
+  isReady = false;
   laneObjects: GameObjects.GameObject[] = [];
   poolCards: PoolCardEntry[] = [];
   drag: DragState | null = null;
@@ -135,7 +137,8 @@ export class PartyCreation extends Scene {
 
   /**
    * Lifecycle hook called when the scene starts. Renders all UI elements,
-   * loads saved teams, and registers drag-and-drop handlers.
+   * loads saved teams, and registers drag-and-drop handlers. Interactive
+   * handlers stay gated until team data has finished loading (isReady).
    */
   async create() {
     this.camera = this.cameras.main;
@@ -178,6 +181,7 @@ export class PartyCreation extends Scene {
       y: saveBtnY,
       label: "Save Team",
       onClick: () => {
+        if (!this.isReady) return;
         this.destroyPopup();
         if (!this.validateAndAlert()) return;
         this.showSavePopup();
@@ -192,7 +196,10 @@ export class PartyCreation extends Scene {
       cx: CONSTS.HELP_BTN_X,
       y: loadBtnY,
       label: "Load Team",
-      onClick: () => this.showLoadPopup(),
+      onClick: () => {
+        if (!this.isReady) return;
+        this.showLoadPopup();
+      },
       scale: scale * CONSTS.COMPACT_BTN_SCALE,
     });
 
@@ -209,6 +216,7 @@ export class PartyCreation extends Scene {
       y: btnY,
       label: "Start Battle",
       onClick: async () => {
+        if (!this.isReady) return;
         if (!this.validateAndAlert()) return;
         const teams = await this.teamService.readAll();
         const cur = teams.find((i) => i.name === CONSTS.TEAM_NAME_CURRENT);
@@ -230,6 +238,8 @@ export class PartyCreation extends Scene {
     this.createPoolCards();
     await this.ensureDefaultTeam();
     await this.loadInitialTeam();
+    // Team data is loaded — interactive handlers may run from here on.
+    this.isReady = true;
   }
 
   /**
@@ -313,8 +323,9 @@ export class PartyCreation extends Scene {
       );
       if (found) resolved.push({ ...found, position: member.position });
     }
-    if (resolved.length === 0) return;
-    this.workingMembers = resolved;
+    // Fall back to the full roster when the saved team resolves to no actors
+    // (empty members or all unknown class IDs) so the scene never loads empty.
+    this.workingMembers = resolved.length > 0 ? resolved : [...players];
     this.rebuildLanesAndPool();
   }
 
@@ -697,6 +708,7 @@ export class PartyCreation extends Scene {
     pointer: Phaser.Input.Pointer,
     obj: GameObjects.GameObject,
   ): void {
+    if (!this.isReady) return;
     const poolCard = this.poolCards.find((i) => i.card === obj);
     if (!poolCard) return;
     const placed = this.workingMembers.some(
@@ -724,6 +736,7 @@ export class PartyCreation extends Scene {
     dragX: number,
     dragY: number,
   ): void {
+    if (!this.isReady) return;
     const poolCard = this.poolCards.find((i) => i.card === obj);
     if (!poolCard) return;
     const dx = dragX - poolCard.card.x;
@@ -739,7 +752,7 @@ export class PartyCreation extends Scene {
    * @param pointer - The pointer input used to determine drop position.
    */
   private onDragEnd(pointer: Phaser.Input.Pointer): void {
-    if (!this.drag) return;
+    if (!this.isReady || !this.drag) return;
 
     // If pointer hasn't moved significantly, treat as a click
     // and show lane-assignment popup menu
