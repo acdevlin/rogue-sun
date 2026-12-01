@@ -1,7 +1,7 @@
 import * as CONSTS from "../../constants";
-import type { PlayerActorData } from "./PlayerActorData";
+import type { EnemyActorData } from "./EnemyActorData";
 
-export const enemies: PlayerActorData[] = [
+export const enemies: EnemyActorData[] = [
   {
     name: "Goblin",
     speed: CONSTS.SPD_GOBLIN,

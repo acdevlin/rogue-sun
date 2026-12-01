@@ -3,7 +3,9 @@ import { ActionActor } from "../systems/ActionActor";
 import { TimelineSystem } from "../systems/TimelineSystem";
 import * as CONSTS from "../../constants";
 import { TEXT_RESOLUTION } from "../../constants";
+import { ActorData } from "../data/ActorData";
 import { PlayerActorData } from "../data/PlayerActorData";
+import { EnemyActorData } from "../data/EnemyActorData";
 import { players as defaultPlayers } from "../data/playerActorClasses";
 import { enemies as defaultEnemies } from "../data/enemyActorClasses";
 import { createLaneBlock, createActorCard } from "../utils/UiElements";
@@ -52,7 +54,7 @@ export class Battle extends Scene {
    */
   create(overrides?: {
     players?: PlayerActorData[];
-    enemies?: PlayerActorData[];
+    enemies?: EnemyActorData[];
   }) {
     this.actorsUi = [];
     this.actingActor = null;
@@ -155,7 +157,7 @@ export class Battle extends Scene {
    * @param controller PLAYER or ENEMY controller value.
    * @returns The newly created ActionActor.
    */
-  private createActor(data: PlayerActorData, controller: string): ActionActor {
+  private createActor(data: ActorData, controller: string): ActionActor {
     const actor = new ActionActor({
       controller,
       name: data.name,
@@ -180,7 +182,7 @@ export class Battle extends Scene {
    * @param isEnemy True if this is an enemy (right-to-left mirroring).
    */
   private positionNonFlank(
-    data: PlayerActorData,
+    data: ActorData,
     actor: ActionActor,
     laneCounts: Record<string, number>,
     isEnemy: boolean,
@@ -216,7 +218,7 @@ export class Battle extends Scene {
    * @param flankActors Accumulator array for flank actors (positioned later).
    */
   private deploySide(
-    data: PlayerActorData[],
+    data: ActorData[],
     controller: string,
     laneCounts: Record<string, number>,
     flankActors: { actor: ActionActor; isPlayer: boolean }[],

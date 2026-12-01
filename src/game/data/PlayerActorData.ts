@@ -1,12 +1,8 @@
-import { ActorPosition } from "../../constants";
+import type { ActorData } from "./ActorData";
 
-export interface PlayerActorData {
-  name: string;
-  alias?: string;
-  speed: number;
-  health: number;
-  stamina: number;
-  energy: number;
-  position: ActorPosition;
-  description: string;
-}
+/**
+ * Player-specific actor class data.
+ * Currently identical to ActorData; reserved for player-only fields
+ * (e.g. origin, affinity) without touching shared or enemy code.
+ */
+export interface PlayerActorData extends ActorData {}

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import * as CONSTS from "..";
 import { enemies } from "../../game/data/enemyActorClasses";
-import type { PlayerActorData } from "../../game/data/PlayerActorData";
+import type { ActorData } from "../../game/data/ActorData";
 
 describe("constants barrel exports", () => {
   it("exports all ui.ts constants", () => {
@@ -100,7 +100,7 @@ describe("constants barrel exports", () => {
   });
 
   it("validates all enemy actor data shapes", () => {
-    const fields: (keyof PlayerActorData)[] = [
+    const fields: (keyof ActorData)[] = [
       "name",
       "speed",
       "health",

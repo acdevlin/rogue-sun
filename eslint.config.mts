@@ -16,6 +16,12 @@ export default tseslint.config(
     },
     rules: {
       "@typescript-eslint/no-unused-vars": "warn",
+      // Allow intentional empty interfaces that only extend a base type
+      // (e.g. PlayerActorData extends ActorData).
+      "@typescript-eslint/no-empty-object-type": [
+        "error",
+        { allowInterfaces: "with-single-extends" },
+      ],
       "id-length": [
         "warn",
         {
